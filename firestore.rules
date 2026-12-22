@@ -1,0 +1,182 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isValidDateString(val) {
+      return val is string && val.size() == 10 && val.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isValidOptionalDateString(val) {
+      return val is string && val.size() <= 10 && (val == '' || val.matches('^\\d{4}-\\d{2}-\\d{2}$'));
+    }
+
+    function isValidCurrency(val) {
+      return val is string && val in ['USD', 'EUR', 'GBP', 'INR', 'CAD', 'AUD'];
+    }
+
+    function isValidCategory(val) {
+      return val is string && val in [
+        'Electronics',
+        'Audio',
+        'Office',
+        'Home & Kitchen',
+        'Apparel',
+        'Accessories',
+        'Fitness',
+        'Other'
+      ];
+    }
+
+    function isValidImagePath(val) {
+      return val is string && val.size() <= 300 && (val == '' || val.matches('^/src/assets/images/[a-zA-Z0-9_\\-\\.]+$'));
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUserProfile(data, userId) {
+      return data.userId is string
+        && isValidId(data.userId)
+        && data.userId == userId
+        && data.userId == request.auth.uid
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 100
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500))
+        && isValidCurrency(data.currency)
+        && data.demoSeeded is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProduct(data, userId, productId) {
+      return data.id is string
+        && isValidId(data.id)
+        && data.id == productId
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 120
+        && isValidCategory(data.category)
+        && data.merchant is string
+        && data.merchant.size() >= 1
+        && data.merchant.size() <= 80
+        && (data.price is int || data.price is float)
+        && data.price >= 0
+        && data.price <= 10000000
+        && isValidDateString(data.purchaseDate)
+        && (data.warrantyMonths is int || data.warrantyMonths is float)
+        && data.warrantyMonths >= 0
+        && data.warrantyMonths <= 240
+        && isValidOptionalDateString(data.returnDeadline)
+        && data.orderNumber is string
+        && data.orderNumber.size() <= 60
+        && data.serialNumber is string
+        && data.serialNumber.size() <= 80
+        && data.notes is string
+        && data.notes.size() <= 1000
+        && isValidImagePath(data.imageUrl)
+        && data.isDemo is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && incoming().keys().hasAll(['userId', 'displayName', 'currency', 'demoSeeded', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['userId', 'displayName', 'photoURL', 'currency', 'demoSeeded', 'createdAt', 'updatedAt'])
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'currency', 'demoSeeded', 'updatedAt']);
+
+      allow delete: if isVerifiedOwner(userId) && isValidId(userId);
+
+      match /products/{productId} {
+        allow get: if isValidId(userId) && isValidId(productId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(productId)
+          && incoming().keys().hasAll([
+            'id', 'ownerId', 'name', 'category', 'merchant', 'price',
+            'purchaseDate', 'warrantyMonths', 'returnDeadline', 'orderNumber',
+            'serialNumber', 'notes', 'imageUrl', 'isDemo', 'createdAt', 'updatedAt'
+          ])
+          && incoming().keys().hasOnly([
+            'id', 'ownerId', 'name', 'category', 'merchant', 'price',
+            'purchaseDate', 'warrantyMonths', 'returnDeadline', 'orderNumber',
+            'serialNumber', 'notes', 'imageUrl', 'isDemo', 'createdAt', 'updatedAt'
+          ])
+          && isValidProduct(incoming(), userId, productId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && (exists(/databases/$(database)/documents/users/$(userId))
+              || existsAfter(/databases/$(database)/documents/users/$(userId)));
+
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(productId)
+          && isValidProduct(incoming(), userId, productId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'category', 'merchant', 'price', 'purchaseDate',
+            'warrantyMonths', 'returnDeadline', 'orderNumber',
+            'serialNumber', 'notes', 'imageUrl', 'isDemo', 'updatedAt'
+          ]);
+
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(productId);
+      }
+    }
+  }
+}

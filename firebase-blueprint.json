@@ -1,0 +1,179 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private workspace preferences and metadata for a KEEPly user (no email or PII stored).",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the profile owner."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "User display name shown in workspace."
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Optional avatar URL from auth provider."
+        },
+        "currency": {
+          "type": "string",
+          "enum": ["USD", "EUR", "GBP", "INR", "CAD", "AUD"],
+          "description": "Preferred display currency code."
+        },
+        "demoSeeded": {
+          "type": "boolean",
+          "description": "Whether demo sample products have been imported once."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was last updated."
+        }
+      },
+      "required": ["userId", "displayName", "currency", "demoSeeded", "createdAt", "updatedAt"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "A tracked purchase record with price, warranty term, return deadline, and merchant details.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique product document identifier."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the product owner."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Product name."
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Electronics",
+            "Audio",
+            "Office",
+            "Home & Kitchen",
+            "Apparel",
+            "Accessories",
+            "Fitness",
+            "Other"
+          ],
+          "description": "Product category for spending breakdowns."
+        },
+        "merchant": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Retailer or vendor name."
+        },
+        "price": {
+          "type": "number",
+          "description": "Purchase price in user currency (0 to 10000000)."
+        },
+        "purchaseDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "ISO calendar date (YYYY-MM-DD) when purchased."
+        },
+        "warrantyMonths": {
+          "type": "number",
+          "description": "Warranty length in months (0 to 240)."
+        },
+        "returnDeadline": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^$|^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "Optional ISO calendar date (YYYY-MM-DD) for return deadline, or empty string."
+        },
+        "orderNumber": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Optional merchant order or invoice number."
+        },
+        "serialNumber": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Optional product serial number."
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "Optional user notes or warranty terms."
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Optional local asset path for product thumbnail."
+        },
+        "isDemo": {
+          "type": "boolean",
+          "description": "Flag indicating whether the record originated as sample demo data."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when product was added."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when product was last updated."
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "name",
+        "category",
+        "merchant",
+        "price",
+        "purchaseDate",
+        "warrantyMonths",
+        "returnDeadline",
+        "orderNumber",
+        "serialNumber",
+        "notes",
+        "imageUrl",
+        "isDemo",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-only workspace preferences and metadata."
+    },
+    "/users/{userId}/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Owner-only purchase records including warranty and return deadline metadata."
+    }
+  }
+}

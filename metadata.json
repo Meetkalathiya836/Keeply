@@ -1,0 +1,6 @@
+{
+  "name": "KEEPly",
+  "description": "AI-powered purchase management dashboard for tracking expenses, active warranties, return deadlines, and smart receipt scanning.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

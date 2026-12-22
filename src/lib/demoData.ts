@@ -1,0 +1,118 @@
+import { ProductRecord } from '@/src/types/purchase';
+
+function shiftDate(daysOffset: number): string {
+  const d = new Date();
+  d.setHours(12, 0, 0, 0);
+  d.setDate(d.getDate() + daysOffset);
+  return d.toISOString().slice(0, 10);
+}
+
+export const PRODUCT_ASSET_IMAGES = {
+  macbook: '/src/assets/images/product_macbook_pro_1797941544412.jpg',
+  headphones: '/src/assets/images/product_sony_headphones_1797941545450.jpg',
+  chair: '/src/assets/images/product_ergonomic_chair_1797941545217.jpg',
+  espresso: '/src/assets/images/product_espresso_machine_1797941546252.jpg',
+  monitor: '/src/assets/images/product_studio_monitor_1797941546215.jpg',
+  jacket: '/src/assets/images/product_quilted_jacket_1797941546438.jpg',
+} as const;
+
+export function createDemoProducts(ownerId = 'demo-local'): ProductRecord[] {
+  return [
+    {
+      id: 'demo_macbook_pro_14',
+      ownerId,
+      name: 'MacBook Pro 14" (M4 Pro)',
+      category: 'Electronics',
+      merchant: 'Apple Store',
+      price: 1999.0,
+      purchaseDate: shiftDate(-12),
+      warrantyMonths: 24,
+      returnDeadline: shiftDate(18),
+      orderNumber: 'APL-984210',
+      serialNumber: 'C02YM4KP09Q1',
+      notes: 'Includes AppleCare+ extended hardware protection covering accidental damage for 24 months.',
+      imageUrl: PRODUCT_ASSET_IMAGES.macbook,
+      isDemo: true,
+    },
+    {
+      id: 'demo_sony_wh1000xm5',
+      ownerId,
+      name: 'Sony WH-1000XM5 Headphones',
+      category: 'Audio',
+      merchant: 'Best Buy',
+      price: 348.0,
+      purchaseDate: shiftDate(-19),
+      warrantyMonths: 12,
+      returnDeadline: shiftDate(11),
+      orderNumber: 'BBY-441092',
+      serialNumber: 'SNY-5820914',
+      notes: 'Holiday price-match guarantee eligible. Original carrying case and receipt stored.',
+      imageUrl: PRODUCT_ASSET_IMAGES.headphones,
+      isDemo: true,
+    },
+    {
+      id: 'demo_herman_miller_aeron',
+      ownerId,
+      name: 'Herman Miller Aeron Chair',
+      category: 'Office',
+      merchant: 'Herman Miller',
+      price: 1445.0,
+      purchaseDate: shiftDate(-25),
+      warrantyMonths: 144,
+      returnDeadline: shiftDate(5),
+      orderNumber: 'HM-772104',
+      serialNumber: 'HM-AER-26B91',
+      notes: 'Size B graphite frame. 12-year manufacturer warranty covers casters, mesh, and pneumatic cylinder.',
+      imageUrl: PRODUCT_ASSET_IMAGES.chair,
+      isDemo: true,
+    },
+    {
+      id: 'demo_breville_barista',
+      ownerId,
+      name: 'Breville Barista Express',
+      category: 'Home & Kitchen',
+      merchant: 'Williams Sonoma',
+      price: 699.95,
+      purchaseDate: shiftDate(-55),
+      warrantyMonths: 24,
+      returnDeadline: shiftDate(-25),
+      orderNumber: 'WS-310824',
+      serialNumber: 'BRV-870XL-4421',
+      notes: 'Brushed stainless steel finish. Descaling reminder recommended every 3 months.',
+      imageUrl: PRODUCT_ASSET_IMAGES.espresso,
+      isDemo: true,
+    },
+    {
+      id: 'demo_lg_ultrafine_27',
+      ownerId,
+      name: 'LG UltraFine 27" 4K Monitor',
+      category: 'Electronics',
+      merchant: 'B&H Photo',
+      price: 599.0,
+      purchaseDate: shiftDate(-96),
+      warrantyMonths: 12,
+      returnDeadline: shiftDate(-66),
+      orderNumber: 'BH-519300',
+      serialNumber: 'LG27UP-90218',
+      notes: 'USB-C 90W power delivery panel for studio desk setup.',
+      imageUrl: PRODUCT_ASSET_IMAGES.monitor,
+      isDemo: true,
+    },
+    {
+      id: 'demo_patagonia_nano_puff',
+      ownerId,
+      name: 'Patagonia Nano Puff Jacket',
+      category: 'Apparel',
+      merchant: 'Patagonia',
+      price: 239.0,
+      purchaseDate: shiftDate(-132),
+      warrantyMonths: 3,
+      returnDeadline: shiftDate(-102),
+      orderNumber: 'PTG-208841',
+      serialNumber: '',
+      notes: 'Slate charcoal men’s medium. Standard seasonal coverage period has elapsed; eligible for Worn Wear repair program.',
+      imageUrl: PRODUCT_ASSET_IMAGES.jacket,
+      isDemo: true,
+    },
+  ];
+}
